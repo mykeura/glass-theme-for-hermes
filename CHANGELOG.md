@@ -4,6 +4,16 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.1] - 2026-11-06
+
+### Fixed
+
+- `glass-light` hero emblem retoned with the theme's own darker teal ramp; its bright core rows rendered at ~1.4-2.6:1 over the light background and were nearly invisible. Every row now clears 3:1.
+
+### Added
+
+- Registration test coverage for the theme `label` required by the host's `isValidTheme`, which silently drops unlabelled contributions.
+
 ## [0.2.0] - 2026-10-28
 
 ### Added
