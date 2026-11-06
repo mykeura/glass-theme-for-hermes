@@ -23,6 +23,7 @@ test('registers exactly one native Glass theme contribution', () => {
   assert.equal(registrations[0].area, 'themes')
   assert.equal(registrations[0].id, 'glass')
   assert.equal(registrations[0].data.name, 'glass')
+  assert.equal(registrations[0].data.label, 'Glass')
   assert.equal(registrations[0].data.description, 'Glass surfaces in light and dark')
   assert.equal(registrations[0].data.customCSS, undefined)
   assert.ok(registrations[0].data.darkColors)
