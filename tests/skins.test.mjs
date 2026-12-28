@@ -113,6 +113,8 @@ for (const [name, skin] of Object.entries(skins)) {
     assert.match(skin.name, /^glass-/)
     assert.equal(skin.name, name)
     assert.ok(skin.description.trim().length > 0)
+    assert.equal('terminal' in skin, false, 'Agent skin schema does not consume Desktop terminal palettes')
+    assert.equal('darkTerminal' in skin, false, 'Agent skin schema does not consume Desktop terminal palettes')
   })
 
   test(`${name}: defines all 38 colour keys as six-digit hex`, () => {
@@ -135,13 +137,24 @@ for (const [name, skin] of Object.entries(skins)) {
     assert.ok(skin.banner_logo[0].startsWith('[bold #'), `first logo row must open with "[bold #", got ${skin.banner_logo[0].slice(0, 20)}`)
   })
 
-  test(`${name}: body text and status text stay readable on the background`, () => {
-    const background = skin.colors.background
-    const textRatio = contrast(skin.colors.ui_text, background)
-    assert.ok(textRatio >= 4.5, `ui_text on background is ${textRatio.toFixed(3)}:1 (needs 4.5:1)`)
-    for (const key of ['ui_warn', 'ui_error']) {
-      const ratio = contrast(skin.colors[key], background)
-      assert.ok(ratio >= 3, `${key} on background is ${ratio.toFixed(3)}:1 (needs 3:1)`)
+  test(`${name}: text retains 4.5:1 contrast on its intended background`, () => {
+    const bodyText = [
+      'banner_title', 'banner_text', 'banner_dim', 'banner_accent', 'prompt',
+      'ui_text', 'ui_accent', 'ui_label', 'ui_thinking', 'ui_tool', 'ui_ok', 'ui_warn', 'ui_error',
+      'syntax_keyword', 'syntax_string', 'syntax_number', 'syntax_comment', 'diff_added', 'diff_removed'
+    ]
+    for (const key of bodyText) {
+      const ratio = contrast(skin.colors[key], skin.colors.background)
+      assert.ok(ratio >= 4.5, `${key} on background is ${ratio.toFixed(3)}:1 (needs 4.5:1)`)
+    }
+
+    const statusText = [
+      'status_bar_text', 'status_bar_strong', 'status_bar_dim', 'status_bar_good',
+      'status_bar_warn', 'status_bar_bad', 'status_bar_critical'
+    ]
+    for (const key of statusText) {
+      const ratio = contrast(skin.colors[key], skin.colors.status_bar_bg)
+      assert.ok(ratio >= 4.5, `${key} on status bar is ${ratio.toFixed(3)}:1 (needs 4.5:1)`)
     }
   })
 }

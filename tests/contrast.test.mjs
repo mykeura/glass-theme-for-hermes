@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import test from 'node:test'
 
-import { channels, composite, contrast, luminance } from './helpers/contrast.mjs'
+import { composite, contrast } from './helpers/contrast.mjs'
 
 const source = await readFile(new URL('../desktop/plugin.js', import.meta.url), 'utf8')
 const moduleSource = source.replace(
@@ -14,34 +14,35 @@ const moduleSource = source.replace(
 )
 const { glassTheme } = await import(`data:text/javascript,${encodeURIComponent(moduleSource)}`)
 
+// Hermes Desktop styles.css supplies the defaults. Only count overrides
+// that match the scoped color-mix declarations shipped by the theme.
+const effectiveTextAlphas = { primary: 0.94, secondary: 0.74, tertiary: 0.54, quaternary: 0.36 }
+const textRule = /--ui-text-(\w+):\s*color-mix\(in srgb,\s*var\(--ui-base\)\s+([\d.]+)%,\s*transparent\)/g
+for (const [, tier, percent] of glassTheme.customCSS.matchAll(textRule)) {
+  effectiveTextAlphas[tier] = Number(percent) / 100
+}
+
+test('Glass preserves four distinct text tiers', () => {
+  const { primary, secondary, tertiary, quaternary } = effectiveTextAlphas
+  assert.ok(primary > secondary && secondary > tertiary && tertiary > quaternary)
+})
+
 for (const [mode, colors] of Object.entries({ light: glassTheme.colors, dark: glassTheme.darkColors })) {
   test(`${mode} theme preserves composited text and UI contrast`, () => {
-    const surface = composite(colors.card, colors.background, 0.78)
-    const sidebar = composite(colors.sidebarBackground, colors.background, 0.84)
-    const popover = composite(colors.popover, colors.background, 0.9)
-    const surfaces = [colors.background, surface, sidebar, popover]
+    // Mirror mixesFor() in themes/context.tsx and the neutral bases in styles.css.
+    const dark = mode === 'dark'
+    const neutralCard = dark ? '#161618' : '#fcfcfc'
+    const chrome = composite(colors.background, dark ? '#0d0d0e' : '#f3f3f3', dark ? 0.74 : 0.92)
+    const editor = composite(colors.card, neutralCard, dark ? 0.38 : 0.22)
+    const elevated = composite(colors.popover, neutralCard, dark ? 0.46 : 0.28)
+    const bubble = composite(colors.userBubble, neutralCard, dark ? 0.46 : 0)
+    const surfaces = [chrome, editor, colors.sidebarBackground, elevated, bubble]
 
-    // Host text tiers are alpha-mixed over the active surface. Glass raises
-    // them to 94/84/74/70% so normal, muted, and disabled copy all retain AA.
-    const textTiers = [
-      ['primary', 0.94],
-      ['secondary', 0.84],
-      ['tertiary', 0.74],
-      ['quaternary', 0.70]
-    ]
-    for (const [tier, alpha] of textTiers) {
+    for (const [tier, alpha] of Object.entries(effectiveTextAlphas)) {
       for (const background of surfaces) {
         const textColor = composite(colors.foreground, background, alpha)
         assert.ok(contrast(textColor, background) >= 4.5, `${mode}: ${tier} text on ${background} must be at least 4.5:1`)
       }
-    }
-
-    const disabledText = composite(colors.foreground, colors.card, 0.74)
-    for (const control of ['primary', 'destructive']) {
-      assert.ok(
-        contrast(disabledText, colors.card) >= 4.5,
-        `${mode}: disabled ${control} control text on the concrete muted fill must be at least 4.5:1`
-      )
     }
 
     for (const background of surfaces) {
@@ -60,12 +61,19 @@ for (const [mode, colors] of Object.entries({ light: glassTheme.colors, dark: gl
       assert.ok(contrast(foreground, background) >= 4.5, `${mode}: ${label} text must be at least 4.5:1`)
     }
 
-    for (const background of [surface, sidebar, popover]) {
+    for (const background of surfaces) {
       assert.ok(contrast(colors.border, background) >= 3, `${mode}: border UI contrast must be at least 3:1`)
       assert.ok(contrast(colors.midground, background) >= 3, `${mode}: focus/selection accent must be at least 3:1`)
+      assert.ok(contrast(colors.input, background) >= 3, `${mode}: input boundary must be at least 3:1`)
+      assert.ok(contrast(colors.ring, background) >= 3, `${mode}: focus ring must be at least 3:1`)
+      assert.ok(contrast(colors.composerRing, background) >= 3, `${mode}: composer focus ring must be at least 3:1`)
     }
 
-    const selection = composite(colors.midground, colors.background, 0.32)
+    for (const fill of [colors.userBubble, bubble]) {
+      assert.ok(contrast(colors.userBubbleBorder, fill) >= 3, `${mode}: user bubble border must be at least 3:1`)
+    }
+
+    const selection = composite('#ffd24a', chrome, dark ? 0.38 : 0.55)
     assert.ok(contrast(colors.foreground, selection) >= 4.5, `${mode}: text on selection must be at least 4.5:1`)
 
     const terminal = mode === 'light' ? glassTheme.terminal : glassTheme.darkTerminal
@@ -74,7 +82,7 @@ for (const [mode, colors] of Object.entries({ light: glassTheme.colors, dark: gl
         continue
       }
 
-      assert.ok(contrast(value, colors.card) >= (slot === 'cursor' ? 3 : 4.5), `${mode}: terminal ${slot} must be readable on the concrete canvas`)
+      assert.ok(contrast(value, chrome) >= (slot === 'cursor' ? 3 : 4.5), `${mode}: terminal ${slot} must be readable on the concrete canvas`)
     }
     assert.ok(
       contrast(terminal.foreground, terminal.selectionBackground) >= 4.5,

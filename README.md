@@ -11,7 +11,7 @@ The package uses Hermes' native Desktop Plugin SDK. It registers one `DesktopThe
 - Target contrast of at least 4.5:1 for normal text and 3:1 for controls, icons, and focus states.
 - Terminal palettes designed for Hermes' concrete terminal canvas.
 
-This plugin provides palettes only: it does not make the native window transparent and cannot control operating-system vibrancy, materials, or compositor rules. See **Window opacity on Linux** below for an external approach.
+The plugin provides Glass palettes and uses Hermes `customCSS` to adjust only the secondary, tertiary, and quaternary text levels while Glass is active. It does not make the native window transparent and cannot control operating-system vibrancy, materials, or compositor rules. See **Window opacity on Linux** below for an external approach.
 
 ## Preview
 
@@ -44,13 +44,14 @@ To revert, select another Desktop theme. To disable or remove the package, run `
 
 ## CLI and TUI skins
 
-The package ships two skins for the Hermes Agent CLI and TUI: `glass-light` and `glass-dark`. Both carry the theme's banner emblem and wordmark alongside the full colour palette.
+The package ships two skins for the Hermes Agent CLI and TUI: `glass-light` and `glass-dark`. Both carry the theme's banner emblem and wordmark alongside the CLI colour palette.
 
-Hermes only reads skins from `~/.hermes/skins/`, so the skins that travel inside the plugin are not picked up automatically. Copy them once after installing, and again after every plugin update:
+Hermes reads skins from `$HERMES_HOME/skins/` (default: `~/.hermes/skins/`), so the skins that travel inside the plugin are not picked up automatically. Copy them once after installing, and again after every plugin update. These commands preserve paths that contain spaces:
 
 ```bash
-mkdir -p ~/.hermes/skins
-cp ~/.hermes/plugins/glass-theme/skins/*.yaml ~/.hermes/skins/
+hermes_home="${HERMES_HOME:-$HOME/.hermes}"
+mkdir -p "$hermes_home/skins"
+cp "$hermes_home/plugins/glass-theme/skins/"*.yaml "$hermes_home/skins/"
 ```
 
 The path uses the plugin's manifest name, `glass-theme` — not the repository directory name.

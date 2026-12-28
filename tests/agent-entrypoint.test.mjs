@@ -3,6 +3,7 @@
 
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
+import { fileURLToPath } from 'node:url'
 import test from 'node:test'
 
 const entrypoint = new URL('../__init__.py', import.meta.url)
@@ -22,6 +23,6 @@ class Context:
 
 assert module.register(Context()) is None
 `
-  const output = execFileSync('python3', ['-B', '-c', probe, entrypoint.pathname], { encoding: 'utf8' })
+  const output = execFileSync('python3', ['-B', '-c', probe, fileURLToPath(entrypoint)], { encoding: 'utf8' })
   assert.equal(output, '')
 })

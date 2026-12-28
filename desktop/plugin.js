@@ -7,6 +7,15 @@ export const glassTheme = {
   name: 'glass',
   label: 'Glass',
   description: 'Glass surfaces in light and dark',
+  // Hermes derives muted text from --ui-base, independently of mutedForeground.
+  // Keep its 94% primary tier and retain the hierarchy on light glass.
+  customCSS: `
+    :root[data-hermes-theme="glass"] {
+      --ui-text-secondary: color-mix(in srgb, var(--ui-base) 84%, transparent);
+      --ui-text-tertiary: color-mix(in srgb, var(--ui-base) 74%, transparent);
+      --ui-text-quaternary: color-mix(in srgb, var(--ui-base) 70%, transparent);
+    }
+  `,
   colors: {
     background: '#f3f7f8',
     foreground: '#17333a',
@@ -61,7 +70,7 @@ export const glassTheme = {
     sidebarBackground: '#12262c',
     sidebarBorder: '#5f858c',
     userBubble: '#20414a',
-    userBubbleBorder: '#5f858c'
+    userBubbleBorder: '#729198'
   },
   terminal: {
     foreground: '#17333a',
@@ -73,7 +82,7 @@ export const glassTheme = {
     yellow: '#8b671e',
     blue: '#245d9d',
     magenta: '#78578a',
-    cyan: '#287d86',
+    cyan: '#267a83',
     white: '#45595d',
     brightBlack: '#46626a',
     brightRed: '#8c3035',
